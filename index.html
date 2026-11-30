@@ -1222,8 +1222,14 @@
 </div><script>
 window.addEventListener('load',function(){var imgs=Array.from(document.images);var wait=imgs.map(function(img){if(img.complete)return Promise.resolve();return new Promise(function(resolve){img.onload=resolve;img.onerror=resolve;setTimeout(resolve,7000);});});Promise.all(wait).then(function(){setTimeout(function(){window.focus();window.print();},400);});});
 <\/script></body></html>`;
+                // Jaga agar baris KETERANGAN tidak ikut tercetak, termasuk bila
+                // template lama masih tersimpan di cache/tergabung pada build lain.
+                const cleanedPrintHtml = printHtml
+                    .replace(/<div\b(?=[^>]*\bprint-meta-row\b)[^>]*>(?:(?!<\/div>)[\s\S])*?<span\b[^>]*>\s*KETERANGAN\s*<\/span>(?:(?!<\/div>)[\s\S])*?<\/div>/gi, '')
+                    .replace(/<tr\b[^>]*>(?:(?!<\/tr>)[\s\S])*?<t[dh]\b[^>]*>\s*KETERANGAN\s*<\/t[dh]>(?:(?!<\/tr>)[\s\S])*?<\/tr>/gi, '')
+                    .replace(/ABSENSI DATANG DAN PULANG\s*[—–-]\s*WAKTU PALING AWAL PER NAMA/gi, '');
                 printWindow.document.open();
-                printWindow.document.write(printHtml);
+                printWindow.document.write(cleanedPrintHtml);
                 printWindow.document.close();
             } catch (error) {
                 printWindow.close();
