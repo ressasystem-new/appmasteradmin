@@ -54,10 +54,15 @@
                     <option value="">Memuat daftar kegiatan...</option>
                 </select>
             </div>
+            <div id="printDateWrap" class="hidden">
+                <label for="printSelectedDate" class="block text-xs font-semibold text-slate-400 mb-1">Pilih Tanggal Cetak</label>
+                <input type="date" id="printSelectedDate" class="w-full px-3 py-2.5 rounded-lg border border-slate-700 bg-slate-900 text-white text-sm">
+                <p id="printDateHelp" class="text-[10px] text-slate-500 mt-1">Pilih tanggal absensi yang akan dicetak sesuai rentang tanggal kegiatan.</p>
+            </div>
             <div id="printTypeWrap" class="hidden">
                 <label for="printTypeSelect" class="block text-xs font-semibold text-slate-400 mb-1">Pilih Jenis Absensi</label>
                 <select id="printTypeSelect" class="w-full px-3 py-2.5 rounded-lg border border-slate-700 bg-slate-900 text-white text-sm"></select>
-                <p class="text-[10px] text-slate-500 mt-1">Kegiatan ini sudah memiliki pengaturan Datang/Pulang. Pilih jenis yang akan dicetak.</p>
+                <p class="text-[10px] text-slate-500 mt-1">Pilih jenis absensi yang akan dicetak.</p>
             </div>
             <div id="printLegacyTimeWrap" class="hidden space-y-2 rounded-lg border border-slate-700 p-3">
                 <div>
@@ -82,7 +87,7 @@
             </div>
             <label class="flex items-start gap-2 text-xs text-slate-300 rounded-lg bg-slate-800/70 p-3">
                 <input type="checkbox" id="printRemoveDuplicates" checked class="mt-0.5 h-4 w-4 accent-emerald-500 shrink-0">
-                <span><strong>Hilangkan nama yang sama pada hasil cetak</strong><br><span class="text-[10px] text-slate-500">Hanya memengaruhi daftar cetak. Data asli pada spreadsheet tidak dihapus atau diubah.</span></span>
+                <span><strong>Hilangkan nama yang sama pada hasil cetak</strong><br><span class="text-[10px] text-slate-500">Untuk kegiatan Datang/Pulang, sistem otomatis mengambil timestamp paling awal untuk masing-masing jenis. Data spreadsheet tidak dihapus atau diubah.</span></span>
             </label>
             <button type="button" onclick="printAttendanceList()" id="btnPrintAttendance" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl text-sm transition active:scale-[0.99]">
                 Cetak Daftar Hadir
@@ -333,7 +338,7 @@
 
     <script>
         const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzide4QtkQXxVu7YNrppc9pD14ZucWkpIp1zQdzju-ILM0HjZV5J6y1rY5JKfCBibH4TA/exec";
-        const REQUIRED_API_VERSION = "2026-11-30-print-attendance-v2";
+        const REQUIRED_API_VERSION = "2026-11-30-print-attendance-v4";
         let backendApiVersion = "";
         let kegiatanCache = [];
         let editingKegiatan = null;
@@ -922,26 +927,63 @@
             const typeWrap = document.getElementById('printTypeWrap');
             const typeSelect = document.getElementById('printTypeSelect');
             const legacyWrap = document.getElementById('printLegacyTimeWrap');
+            const dateWrap = document.getElementById('printDateWrap');
+            const dateInput = document.getElementById('printSelectedDate');
+            const dateHelp = document.getElementById('printDateHelp');
+            const duplicateCheckbox = document.getElementById('printRemoveDuplicates');
 
             if (!kegiatan) {
                 typeWrap.classList.add('hidden');
                 legacyWrap.classList.add('hidden');
+                dateWrap.classList.add('hidden');
                 typeSelect.innerHTML = '';
+                dateInput.value = '';
+                dateInput.removeAttribute('min');
+                dateInput.removeAttribute('max');
+                duplicateCheckbox.disabled = false;
                 return;
             }
 
+            const start = String(kegiatan.tglMulai || '').slice(0, 10);
+            const end = String(kegiatan.tglSelesai || kegiatan.tglMulai || '').slice(0, 10);
+            const previousDate = dateInput.value;
+            dateInput.min = /^\d{4}-\d{2}-\d{2}$/.test(start) ? start : '';
+            dateInput.max = /^\d{4}-\d{2}-\d{2}$/.test(end) ? end : '';
+            const today = new Date();
+            const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+            const inRange = value => !!value && (!start || value >= start) && (!end || value <= end);
+            if (inRange(previousDate)) dateInput.value = previousDate;
+            else if (inRange(todayIso)) dateInput.value = todayIso;
+            else dateInput.value = start || '';
+            dateWrap.classList.remove('hidden');
+            dateHelp.textContent = start && end
+                ? `Tanggal kegiatan ${formatTanggal(start)} s/d ${formatTanggal(end)}. Pilih satu tanggal untuk dicetak.`
+                : 'Pilih tanggal absensi berdasarkan Timestamp pada spreadsheet.';
+
             const available = (Array.isArray(kegiatan.jenisAbsensi) ? kegiatan.jenisAbsensi : [])
                 .filter(type => type === 'Datang' || type === 'Pulang');
-            if (kegiatan.hasAttendanceTypeFeature && available.length) {
-                const previous = typeSelect.value;
-                typeSelect.innerHTML = available.map(type => `<option value="${type}">Absensi ${type}</option>`).join('');
-                if (available.includes(previous)) typeSelect.value = previous;
-                typeWrap.classList.remove('hidden');
+            const hasTypeFeature = !!(kegiatan.hasAttendanceTypeFeature && available.length);
+            const hasBothTypes = hasTypeFeature && available.includes('Datang') && available.includes('Pulang');
+
+            // Kegiatan yang memiliki kedua jenis dicetak sekaligus. Pilihan jenis
+            // tunggal tidak ditampilkan dan proses deduplikasi wajib memilih waktu terawal.
+            if (hasBothTypes) {
+                typeWrap.classList.add('hidden');
+                typeSelect.innerHTML = '<option value="Keduanya">Datang dan Pulang</option>';
+                typeSelect.value = 'Keduanya';
                 legacyWrap.classList.add('hidden');
+                duplicateCheckbox.checked = true;
+                duplicateCheckbox.disabled = true;
+            } else if (hasTypeFeature) {
+                typeWrap.classList.add('hidden');
+                typeSelect.innerHTML = available.map(type => `<option value="${type}">Absensi ${type}</option>`).join('');
+                legacyWrap.classList.add('hidden');
+                duplicateCheckbox.disabled = false;
             } else {
                 typeWrap.classList.add('hidden');
                 typeSelect.innerHTML = '';
                 legacyWrap.classList.remove('hidden');
+                duplicateCheckbox.disabled = false;
             }
         }
 
@@ -974,22 +1016,32 @@
                 return;
             }
 
-            const hasTypeFeature = !!(activity.hasAttendanceTypeFeature &&
-                Array.isArray(activity.jenisAbsensi) && activity.jenisAbsensi.some(type => type === 'Datang' || type === 'Pulang'));
-            const selectedType = hasTypeFeature
-                ? document.getElementById('printTypeSelect').value
-                : document.getElementById('printLegacyTypeSelect').value;
-            const timestampStart = hasTypeFeature ? '' : document.getElementById('printTimestampStart').value;
-            const timestampEnd = hasTypeFeature ? '' : document.getElementById('printTimestampEnd').value;
-            const removeDuplicates = document.getElementById('printRemoveDuplicates').checked;
-
-            if (hasTypeFeature && !['Datang', 'Pulang'].includes(selectedType)) {
-                alert('Pilih jenis Absensi Datang atau Pulang.');
+            const selectedDate = document.getElementById('printSelectedDate').value;
+            if (!selectedDate) {
+                alert('Pilih tanggal absensi yang akan dicetak.');
                 return;
             }
+            const startDate = String(activity.tglMulai || '').slice(0, 10);
+            const endDate = String(activity.tglSelesai || activity.tglMulai || '').slice(0, 10);
+            if ((startDate && selectedDate < startDate) || (endDate && selectedDate > endDate)) {
+                alert('Tanggal cetak harus berada dalam rentang tanggal kegiatan.');
+                return;
+            }
+
+            const availableTypes = (Array.isArray(activity.jenisAbsensi) ? activity.jenisAbsensi : [])
+                .filter(type => type === 'Datang' || type === 'Pulang');
+            const hasTypeFeature = !!(activity.hasAttendanceTypeFeature && availableTypes.length);
+            const hasBothTypes = hasTypeFeature && availableTypes.includes('Datang') && availableTypes.includes('Pulang');
+            const selectedType = hasBothTypes
+                ? 'Keduanya'
+                : (hasTypeFeature ? availableTypes[0] : document.getElementById('printLegacyTypeSelect').value);
+            const timestampStart = hasTypeFeature ? '' : document.getElementById('printTimestampStart').value;
+            const timestampEnd = hasTypeFeature ? '' : document.getElementById('printTimestampEnd').value;
+            const removeDuplicates = hasBothTypes ? true : document.getElementById('printRemoveDuplicates').checked;
+
             if (!hasTypeFeature) {
                 if (!timestampStart || !timestampEnd) {
-                    alert('Isi Timestamp Mulai dan Timestamp Selesai untuk memisahkan data absensi berdasarkan waktu pada spreadsheet.');
+                    alert('Isi Timestamp Mulai dan Timestamp Selesai untuk memisahkan data absensi berdasarkan waktu pada tanggal yang dipilih.');
                     return;
                 }
                 if (timestampStart === timestampEnd) {
@@ -1019,8 +1071,10 @@
                 const query = new URLSearchParams({
                     action: 'getAttendancePrintData',
                     activityId: activity.id,
-                    jenisAbsensi: hasTypeFeature ? selectedType : '',
+                    selectedDate: selectedDate,
+                    jenisAbsensi: hasBothTypes ? 'Keduanya' : (hasTypeFeature ? selectedType : ''),
                     printAsType: selectedType,
+                    printMode: hasBothTypes ? 'combined' : 'single',
                     timestampStart: timestampStart,
                     timestampEnd: timestampEnd,
                     removeDuplicates: removeDuplicates ? '1' : '0',
@@ -1032,43 +1086,55 @@
                 const records = Array.isArray(result.rows) ? result.rows : [];
                 if (!records.length) {
                     printWindow.close();
-                    alert('Tidak ada absensi yang cocok dengan kegiatan dan rentang Timestamp yang dipilih.');
+                    alert(`Tidak ada absensi yang cocok untuk ${formatIsoDateForPrint(selectedDate)} pada kegiatan ini.`);
                     return;
                 }
 
                 const event = result.activity || activity;
-                const dateRange = formatPrintDateRange(event.tglMulai, event.tglSelesai);
+                const dateLabel = formatIsoDateForPrint(selectedDate);
+                const combinedMode = result.mode === 'combined';
                 const outputType = result.printAsType || selectedType;
-                function renderParticipantDataCells(row, number) {
-                    if (!row) return '<td class="number data-cell"></td><td class="name data-cell"></td><td class="school data-cell"></td><td class="attendance-cell data-cell"></td><td class="attendance-cell data-cell"></td>';
-                    const attendanceTime = escapeHtml(row.waktuAbsensi || '✓');
-                    const datang = outputType === 'Datang' ? attendanceTime : '';
-                    const pulang = outputType === 'Pulang' ? attendanceTime : '';
-                    return `<td class="number data-cell">${number}</td><td class="name data-cell">${escapeHtml(row.nama || '-')}</td><td class="school data-cell">${escapeHtml(row.instansi || '-')}</td><td class="attendance-cell data-cell">${datang}</td><td class="attendance-cell data-cell">${pulang}</td>`;
+
+                function getSideRecord(row, type) {
+                    if (!row) return null;
+                    if (combinedMode) return row[type.toLowerCase()] || null;
+                    return outputType === type ? row : null;
                 }
-                function renderPhotoPairCell(row, number, isEmpty) {
-                    if (isEmpty || !row) return `<td class="photo-pair empty-photo" rowspan="2"></td>`;
-                    const image = row.photoDataUrl || row.photoThumbUrl || row.photoUrl || '';
+                function renderLeftCells(row, number) {
+                    if (!row) return '<td class="number data-cell"></td><td class="name data-cell"></td><td class="school data-cell"></td><td class="attendance-cell data-cell"></td>';
+                    const datang = getSideRecord(row, 'Datang');
+                    return `<td class="number data-cell">${number}</td><td class="name data-cell">${escapeHtml(row.nama || '-')}</td><td class="school data-cell">${escapeHtml(row.instansi || '-')}</td><td class="attendance-cell data-cell">${escapeHtml(datang?.waktuAbsensi || '')}</td>`;
+                }
+                function renderPulangTimeCell(row) {
+                    const pulang = getSideRecord(row, 'Pulang');
+                    return `<td class="attendance-cell data-cell">${escapeHtml(pulang?.waktuAbsensi || '')}</td>`;
+                }
+                function renderPhotoCell(row, number, type) {
+                    const side = getSideRecord(row, type);
+                    if (!row || !side) return `<td class="photo-cell" rowspan="2"><span class="no-photo">-</span></td>`;
+                    const image = side.photoDataUrl || side.photoThumbUrl || side.photoUrl || '';
                     const photoContent = image
-                        ? `<div class="photo-wrap"><img src="${escapeAttr(image)}" alt="Bukti foto ${escapeAttr(row.nama || '')}" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><a class="photo-fallback" href="${escapeAttr(row.photoUrl || image)}" target="_blank" rel="noopener">Buka foto</a></div>`
+                        ? `<div class="photo-wrap"><img src="${escapeAttr(image)}" alt="Bukti foto ${escapeAttr(row.nama || '')} ${type}" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><a class="photo-fallback" href="${escapeAttr(side.photoUrl || image)}" target="_blank" rel="noopener">Buka foto</a></div>`
                         : '<span class="no-photo">Foto tidak tersedia</span>';
-                    return `<td class="photo-pair" rowspan="2"><span class="photo-number">${number}</span>${photoContent}</td>`;
+                    return `<td class="photo-cell" rowspan="2"><span class="photo-number">${number}</span>${photoContent}</td>`;
                 }
+
                 const pairBodies = [];
                 for (let index = 0; index < records.length; index += 2) {
                     const first = records[index];
                     const second = records[index + 1] || null;
                     const pairClass = (Math.floor(index / 2) % 2 === 0) ? 'pair-shade' : 'pair-white';
-                    const firstRow = `<tr class="participant-row">${renderParticipantDataCells(first, index + 1)}${renderPhotoPairCell(first, index + 1, false)}${renderPhotoPairCell(second, index + 2, !second)}</tr>`;
-                    const secondRow = `<tr class="participant-row">${renderParticipantDataCells(second, index + 2)}</tr>`;
+                    // Urutan kolom mengikuti contoh: Datang + dua foto, lalu Pulang + dua foto.
+                    const firstRow = `<tr class="participant-row">${renderLeftCells(first, index + 1)}${renderPhotoCell(first, index + 1, 'Datang')}${renderPhotoCell(second, index + 2, 'Datang')}${renderPulangTimeCell(first)}${renderPhotoCell(first, index + 1, 'Pulang')}${renderPhotoCell(second, index + 2, 'Pulang')}</tr>`;
+                    const secondRow = `<tr class="participant-row">${renderLeftCells(second, index + 2)}${renderPulangTimeCell(second)}</tr>`;
                     pairBodies.push(`<tbody class="participant-pair ${pairClass}">${firstRow}${secondRow}</tbody>`);
                 }
                 const tableRows = pairBodies.join('');
-                const filterDescription = hasTypeFeature
-                    ? `ABSENSI ${escapeHtml(outputType.toUpperCase())}`
-                    : `ABSENSI ${escapeHtml(outputType.toUpperCase())} — TIMESTAMP ${escapeHtml(timestampStart)} s/d ${escapeHtml(timestampEnd)}`;
+                const filterDescription = combinedMode
+                    ? 'ABSENSI DATANG DAN PULANG — WAKTU PALING AWAL PER NAMA'
+                    : `ABSENSI ${escapeHtml(outputType.toUpperCase())}${hasTypeFeature ? '' : ` — TIMESTAMP ${escapeHtml(timestampStart)} s/d ${escapeHtml(timestampEnd)}`}`;
                 const duplicateSummary = result.removeDuplicates
-                    ? `Nama ganda dilewati: ${Number(result.duplicateCount || 0)}`
+                    ? `Nama ganda dilewati: ${Number(result.duplicateCount || 0)}${combinedMode ? ` (Datang: ${Number(result.duplicateCounts?.Datang || 0)}, Pulang: ${Number(result.duplicateCounts?.Pulang || 0)})` : ''}`
                     : `Nama ganda terdeteksi: ${Number(result.duplicateCount || 0)}`;
 
                 const printHtml = `<!doctype html>
@@ -1079,13 +1145,13 @@
 .sheet{box-sizing:border-box;width:215.9mm;max-width:215.9mm;min-height:330.2mm;margin:0 auto;padding:10mm;background:#fff}
 .header{text-align:center;margin-bottom:7px}.header .small{font-weight:700;font-size:10pt}.header h1{font-size:14pt;line-height:1.2;margin:4px 0 8px;text-transform:uppercase}
 .meta{width:100%;max-width:100%;border-collapse:collapse;margin:5px 0 8px}.meta td{padding:2px 4px;vertical-align:top}.meta .label{width:32mm}.meta .sep{width:5mm;text-align:center}.meta .value{border-bottom:1px solid #333}
-.records{display:table;width:100%;max-width:100%;border-collapse:collapse;table-layout:fixed;margin:0}.records th,.records td{border:1px solid #222;padding:2px 3px}.records th{background:#d9d9d9;text-align:center;font-weight:400;height:7mm;font-size:8pt}.records thead tr:nth-child(2) th{height:6mm}.records td{vertical-align:middle}.records .number{width:4%;text-align:center;font-size:8pt}.records .name{width:28%;overflow-wrap:anywhere;font-size:8pt}.records .school{width:28%;overflow-wrap:anywhere;font-size:7.6pt}.records .attendance-cell{width:9%;text-align:center;font-size:8pt}.records td.data-cell{height:10mm}.records .photo-pair{width:11%;height:20mm;text-align:center;vertical-align:middle;padding:1mm;position:relative;background:#fff}.records .photo-number{position:absolute;top:1mm;left:1.5mm;font-size:8pt;z-index:2;line-height:1;background:#fff;padding:0 1px}.photo-wrap{width:100%;height:18mm;display:flex;align-items:center;justify-content:center}.photo-wrap img{width:100%;height:17mm;max-width:100%;object-fit:cover;object-position:center;border:0}.photo-fallback{display:none;font-size:6pt;color:#0645ad;overflow-wrap:anywhere}.no-photo{font-size:6.5pt;color:#555}.participant-pair.pair-shade td{background:#f1f1f1}.participant-pair.pair-white td{background:#fff}.participant-pair td.photo-pair{background:#fff}.summary{margin-top:6px;text-align:left;font-weight:bold;font-size:8pt;white-space:normal}
+.records{display:table;width:100%;max-width:100%;border-collapse:collapse;table-layout:fixed;margin:0}.records th,.records td{border:1px solid #222;padding:2px 3px}.records th{background:#d9d9d9;text-align:center;font-weight:400;height:7mm;font-size:8pt}.records thead tr:nth-child(2) th{height:6mm}.records td{vertical-align:middle}.records .number{width:4%;text-align:center;font-size:8pt}.records .name{width:22%;overflow-wrap:anywhere;font-size:8pt}.records .school{width:22%;overflow-wrap:anywhere;font-size:7.6pt}.records .attendance-cell{width:7%;text-align:center;font-size:8pt}.records td.data-cell{height:10mm}.records .photo-cell{width:10%;height:20mm;text-align:center;vertical-align:middle;padding:1mm;position:relative;background:#fff}.records .photo-number{position:absolute;top:1mm;left:1.5mm;font-size:8pt;z-index:2;line-height:1;background:#fff;padding:0 1px}.photo-wrap{width:100%;height:18mm;display:flex;align-items:center;justify-content:center}.photo-wrap img{width:100%;height:17mm;max-width:100%;object-fit:cover;object-position:center;border:0}.photo-fallback{display:none;font-size:6pt;color:#0645ad;overflow-wrap:anywhere}.no-photo{font-size:6.5pt;color:#555}.participant-pair.pair-shade td{background:#f1f1f1}.participant-pair.pair-white td{background:#fff}.participant-pair td.photo-cell{background:#fff}.summary{margin-top:6px;text-align:left;font-weight:bold;font-size:8pt;white-space:normal}
 @media screen{html,body{background:#292524}.sheet{width:215.9mm;max-width:calc(100vw - 24px);min-height:330.2mm;margin:12px auto;padding:10mm;box-shadow:0 2px 15px #0002}}
 @media print{html,body{width:215.9mm;margin:0!important;padding:0!important}.sheet{box-sizing:border-box;width:195.9mm;max-width:195.9mm;min-height:0;margin:10mm auto;padding:0;box-shadow:none;overflow:visible}.meta,.records{width:100%;max-width:100%}.participant-pair{break-inside:avoid;page-break-inside:avoid}thead{display:table-header-group}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body><div class="sheet">
 <div class="header"><div class="small">DAFTAR HADIR PESERTA</div><h1>${escapeHtml(event.nama || 'Kegiatan')}</h1></div>
-<table class="meta"><tr><td class="label">TEMPAT</td><td class="sep">:</td><td class="value">${escapeHtml(event.tempat || '-')}</td></tr><tr><td class="label">HARI / TANGGAL</td><td class="sep">:</td><td class="value">${escapeHtml(dateRange)}</td></tr><tr><td class="label">FILTER ABSENSI</td><td class="sep">:</td><td class="value">${filterDescription}</td></tr></table>
-<table class="records"><colgroup><col style="width:4%"><col style="width:28%"><col style="width:28%"><col style="width:9%"><col style="width:9%"><col style="width:11%"><col style="width:11%"></colgroup><thead><tr><th rowspan="2">NO</th><th rowspan="2">NAMA</th><th rowspan="2">ASAL SEKOLAH / INSTANSI</th><th colspan="2">ABSENSI</th><th colspan="2" rowspan="2">BUKTI FOTO</th></tr><tr><th>Datang</th><th>Pulang</th></tr></thead>${tableRows}</table>
+<table class="meta"><tr><td class="label">TEMPAT</td><td class="sep">:</td><td class="value">${escapeHtml(event.tempat || event.tempatKegiatan || '-')}</td></tr><tr><td class="label">HARI / TANGGAL</td><td class="sep">:</td><td class="value">${escapeHtml(dateLabel)}</td></tr><tr><td class="label">KETERANGAN</td><td class="sep">:</td><td class="value">${filterDescription}</td></tr></table>
+<table class="records"><colgroup><col style="width:4%"><col style="width:22%"><col style="width:22%"><col style="width:7%"><col style="width:10%"><col style="width:10%"><col style="width:7%"><col style="width:9%"><col style="width:9%"></colgroup><thead><tr><th rowspan="2">NO</th><th rowspan="2">NAMA</th><th rowspan="2">ASAL SEKOLAH / INSTANSI</th><th colspan="6">ABSENSI</th></tr><tr><th>Datang</th><th colspan="2">BUKTI FOTO</th><th>Pulang</th><th colspan="2">BUKTI FOTO</th></tr></thead>${tableRows}</table>
 <div class="summary">Jumlah Peserta: ${records.length} &nbsp; | &nbsp; ${duplicateSummary}</div>
 </div><script>
 window.addEventListener('load',function(){var imgs=Array.from(document.images);var wait=imgs.map(function(img){if(img.complete)return Promise.resolve();return new Promise(function(resolve){img.onload=resolve;img.onerror=resolve;setTimeout(resolve,7000);});});Promise.all(wait).then(function(){setTimeout(function(){window.focus();window.print();},400);});});
