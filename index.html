@@ -1165,9 +1165,6 @@
                     pairBodies.push(`<tbody class="participant-pair ${pairClass}">${firstRow}${secondRow}</tbody>`);
                 }
                 const tableRows = pairBodies.join('');
-                const filterDescription = combinedMode
-                    ? 'ABSENSI DATANG DAN PULANG — WAKTU PALING AWAL PER NAMA'
-                    : `ABSENSI ${escapeHtml(outputType.toUpperCase())}${hasTypeFeature ? '' : ` — TIMESTAMP ${escapeHtml(timestampStart)} s/d ${escapeHtml(timestampEnd)}`}`;
                 const duplicateSummary = result.removeDuplicates
                     ? `Nama ganda dilewati: ${Number(result.duplicateCount || 0)}${combinedMode ? ` (Datang: ${Number(result.duplicateCounts?.Datang || 0)}, Pulang: ${Number(result.duplicateCounts?.Pulang || 0)})` : ''}`
                     : `Nama ganda terdeteksi: ${Number(result.duplicateCount || 0)}`;
@@ -1175,18 +1172,52 @@
                 const printHtml = `<!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Daftar Hadir - ${escapeHtml(event.nama || '')}</title>
 <style>
-@page{size:215.9mm 330.2mm;margin:0}
+@page{size:215.9mm 330.2mm;margin:10mm}
 *{box-sizing:border-box}html,body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0;padding:0;width:100%;font-size:9pt}
-.sheet{box-sizing:border-box;width:215.9mm;max-width:215.9mm;min-height:330.2mm;margin:0 auto;padding:10mm;background:#fff}
-.header{text-align:center;margin-bottom:7px}.header .small{font-weight:700;font-size:10pt}.header h1{font-size:14pt;line-height:1.2;margin:4px 0 8px;text-transform:uppercase}
-.meta{width:100%;max-width:100%;border-collapse:collapse;margin:5px 0 8px}.meta td{padding:2px 4px;vertical-align:top}.meta .label{width:32mm}.meta .sep{width:5mm;text-align:center}.meta .value{border-bottom:1px solid #333}
-.records{display:table;width:100%;max-width:100%;border-collapse:collapse;table-layout:fixed;margin:0}.records th,.records td{border:1px solid #222;padding:2px 3px}.records th{background:#d9d9d9;text-align:center;font-weight:400;height:7mm;font-size:8pt}.records thead tr:nth-child(2) th{height:6mm}.records td{vertical-align:middle}.records .number{width:4%;text-align:center;font-size:8pt}.records .name{width:22%;overflow-wrap:anywhere;font-size:8pt}.records .school{width:22%;overflow-wrap:anywhere;font-size:7.6pt}.records .attendance-cell{width:7%;text-align:center;font-size:8pt}.records td.data-cell{height:10mm}.records .photo-cell{width:10%;height:20mm;text-align:center;vertical-align:middle;padding:1mm;position:relative;background:#fff}.records .photo-number{position:absolute;top:1mm;left:1.5mm;font-size:8pt;z-index:2;line-height:1;background:#fff;padding:0 1px}.photo-wrap{width:100%;height:18mm;display:flex;align-items:center;justify-content:center}.photo-wrap img{width:100%;height:17mm;max-width:100%;object-fit:cover;object-position:center;border:0}.photo-fallback{display:none;font-size:6pt;color:#0645ad;overflow-wrap:anywhere}.no-photo{font-size:6.5pt;color:#555}.participant-pair.pair-shade td{background:#f1f1f1}.participant-pair.pair-white td{background:#fff}.participant-pair td.photo-cell{background:#fff}.summary{margin-top:6px;text-align:left;font-weight:bold;font-size:8pt;white-space:normal}
-@media screen{html,body{background:#292524}.sheet{width:215.9mm;max-width:calc(100vw - 24px);min-height:330.2mm;margin:12px auto;padding:10mm;box-shadow:0 2px 15px #0002}}
-@media print{html,body{width:215.9mm;margin:0!important;padding:0!important}.sheet{box-sizing:border-box;width:195.9mm;max-width:195.9mm;min-height:0;margin:10mm auto;padding:0;box-shadow:none;overflow:visible}.meta,.records{width:100%;max-width:100%}.participant-pair{break-inside:avoid;page-break-inside:avoid}thead{display:table-header-group}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.sheet{box-sizing:border-box;width:100%;max-width:100%;margin:0 auto;padding:0;background:#fff}
+.records{display:table;width:100%;max-width:100%;border-collapse:collapse;table-layout:fixed;margin:0}
+.records col.number-col{width:4%}.records col.name-col{width:22%}.records col.school-col{width:22%}.records col.time-col{width:7%}.records col.photo-col{width:10%}.records col.photo-col-last{width:9%}
+.records th,.records td{border:1px solid #222;padding:2px 3px}
+.records th{background:#d9d9d9;text-align:center;font-weight:400;height:7mm;font-size:8pt;vertical-align:middle}
+.records thead{display:table-header-group}
+.records .print-heading,.records .print-activity,.records .print-meta-head{background:#fff;border:0!important;padding:0}
+.records .print-heading{height:7mm;font-size:10pt;font-weight:700;text-align:center;padding-top:1mm}
+.records .print-activity{height:9mm;font-size:14pt;font-weight:700;text-align:center;text-transform:uppercase;padding:0 0 1mm}
+.records .print-meta-head{padding:0 0 3mm;vertical-align:bottom}
+.print-meta{width:100%;display:grid;gap:1.5mm;font-size:9pt;text-align:left;font-weight:400}
+.print-meta-row{display:grid;grid-template-columns:32mm 5mm minmax(0,1fr);align-items:end;min-height:5.5mm}
+.print-meta-row .meta-value{border-bottom:1px solid #333;min-width:0;padding:0 2mm 1px;overflow-wrap:anywhere}
+.records thead tr.column-heading th{height:7mm}
+.records thead tr.sub-heading th{height:6mm}
+.records td{vertical-align:middle}
+.records .number{width:4%;text-align:center;font-size:8pt}
+.records .name{width:22%;overflow-wrap:anywhere;font-size:8pt}
+.records .school{width:22%;overflow-wrap:anywhere;font-size:7.6pt}
+.records .attendance-cell{width:7%;text-align:center;font-size:8pt}
+.records td.data-cell{height:10mm}
+.records .photo-cell{width:10%;height:20mm;text-align:center;vertical-align:middle;padding:1mm;position:relative;background:#fff}
+.records .photo-number{position:absolute;top:1mm;left:1.5mm;font-size:8pt;z-index:2;line-height:1;background:#fff;padding:0 1px}
+.photo-wrap{width:100%;height:18mm;display:flex;align-items:center;justify-content:center}
+.photo-wrap img{width:100%;height:17mm;max-width:100%;object-fit:cover;object-position:center;border:0}
+.photo-fallback{display:none;font-size:6pt;color:#0645ad;overflow-wrap:anywhere}
+.no-photo{font-size:6.5pt;color:#555}
+.participant-pair.pair-shade td{background:#f1f1f1}
+.participant-pair.pair-white td{background:#fff}
+.participant-pair td.photo-cell{background:#fff}
+.participant-pair{break-inside:avoid;page-break-inside:avoid}
+.participant-pair tr{break-inside:avoid;page-break-inside:avoid}
+.summary{margin-top:6px;text-align:left;font-weight:bold;font-size:8pt;white-space:normal}
+@media screen{html,body{background:#292524}.sheet{width:215.9mm;max-width:calc(100vw - 24px);min-height:310.2mm;margin:12px auto;padding:10mm;box-shadow:0 2px 15px #0002}.records{width:100%}}
+@media print{html,body{width:auto!important;margin:0!important;padding:0!important}.sheet{width:100%;max-width:100%;min-height:0;margin:0;padding:0;box-shadow:none;overflow:visible}.records{width:100%;max-width:100%}.records thead{display:table-header-group}.participant-pair{break-inside:avoid;page-break-inside:avoid}tr{break-inside:avoid;page-break-inside:avoid}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body><div class="sheet">
-<div class="header"><div class="small">DAFTAR HADIR PESERTA</div><h1>${escapeHtml(event.nama || 'Kegiatan')}</h1></div>
-<table class="meta"><tr><td class="label">TEMPAT</td><td class="sep">:</td><td class="value">${escapeHtml(event.tempat || event.tempatKegiatan || '-')}</td></tr><tr><td class="label">HARI / TANGGAL</td><td class="sep">:</td><td class="value">${escapeHtml(dateLabel)}</td></tr><tr><td class="label">KETERANGAN</td><td class="sep">:</td><td class="value">${filterDescription}</td></tr></table>
-<table class="records"><colgroup><col style="width:4%"><col style="width:22%"><col style="width:22%"><col style="width:7%"><col style="width:10%"><col style="width:10%"><col style="width:7%"><col style="width:9%"><col style="width:9%"></colgroup><thead><tr><th rowspan="2">NO</th><th rowspan="2">NAMA</th><th rowspan="2">ASAL SEKOLAH / INSTANSI</th><th colspan="6">ABSENSI</th></tr><tr><th>Datang</th><th colspan="2">BUKTI FOTO</th><th>Pulang</th><th colspan="2">BUKTI FOTO</th></tr></thead>${tableRows}</table>
+<table class="records"><colgroup><col class="number-col"><col class="name-col"><col class="school-col"><col class="time-col"><col class="photo-col"><col class="photo-col"><col class="time-col"><col class="photo-col-last"><col class="photo-col-last"></colgroup>
+<thead>
+<tr><th colspan="9" class="print-heading">DAFTAR HADIR PESERTA</th></tr>
+<tr><th colspan="9" class="print-activity">${escapeHtml(event.nama || 'Kegiatan')}</th></tr>
+<tr><th colspan="9" class="print-meta-head"><div class="print-meta"><div class="print-meta-row"><span>TEMPAT</span><span>:</span><span class="meta-value">${escapeHtml(event.tempat || event.tempatKegiatan || '-')}</span></div><div class="print-meta-row"><span>HARI / TANGGAL</span><span>:</span><span class="meta-value">${escapeHtml(dateLabel)}</span></div></div></th></tr>
+<tr class="column-heading"><th rowspan="2">NO</th><th rowspan="2">NAMA</th><th rowspan="2">ASAL SEKOLAH / INSTANSI</th><th colspan="6">ABSENSI</th></tr>
+<tr class="sub-heading"><th>Datang</th><th colspan="2">BUKTI FOTO</th><th>Pulang</th><th colspan="2">BUKTI FOTO</th></tr>
+</thead>${tableRows}</table>
 <div class="summary">Jumlah Peserta: ${records.length} &nbsp; | &nbsp; ${duplicateSummary}</div>
 </div><script>
 window.addEventListener('load',function(){var imgs=Array.from(document.images);var wait=imgs.map(function(img){if(img.complete)return Promise.resolve();return new Promise(function(resolve){img.onload=resolve;img.onerror=resolve;setTimeout(resolve,7000);});});Promise.all(wait).then(function(){setTimeout(function(){window.focus();window.print();},400);});});
