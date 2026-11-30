@@ -108,8 +108,9 @@
                     <input type="text" id="namaKegiatan" required class="w-full px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-900 text-white text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Contoh: Bimbingan Teknis Kurikulum">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Tempat Kegiatan (untuk cetak daftar hadir)</label>
-                    <input type="text" id="tempatKegiatan" class="w-full px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-900 text-white text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Contoh: Ruang Serbaguna Pemerintah Kota Manado">
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Tempat Kegiatan <span class="text-rose-400">*</span></label>
+                    <input type="text" id="tempatKegiatan" required maxlength="300" autocomplete="street-address" class="w-full px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-900 text-white text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Contoh: Ruang Serbaguna Pemerintah Kota Manado">
+                    <p class="text-[10px] text-slate-500 mt-1">Wajib diisi. Informasi ini akan ditampilkan pada bagian TEMPAT saat mencetak daftar hadir.</p>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -262,7 +263,7 @@
         <div class="w-full max-w-xl mx-auto my-4 sm:my-8 bg-slate-800 border border-slate-600 rounded-2xl shadow-2xl p-4 sm:p-6 space-y-4">
             <div class="flex items-start justify-between gap-3 border-b border-slate-700 pb-3">
                 <div class="min-w-0">
-                    <h3 id="editSettingsTitle" class="text-base sm:text-lg font-bold text-white">Edit Jadwal & Lokasi Absensi</h3>
+                    <h3 id="editSettingsTitle" class="text-base sm:text-lg font-bold text-white">Edit Tempat, Jadwal & Lokasi Kegiatan</h3>
                     <p id="editSettingsActivityName" class="text-xs text-slate-400 mt-1 break-words"></p>
                 </div>
                 <button type="button" onclick="closeSettingsEditor()" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold">Tutup</button>
@@ -270,8 +271,9 @@
             <p class="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg p-3">Perubahan akan diterapkan pada kegiatan yang sama tanpa membuat kegiatan baru. Tautan, status, folder foto, dan riwayat absensi tidak diubah.</p>
             <form id="editSettingsForm" onsubmit="saveEditedSettings(event)" class="space-y-4">
                 <div>
-                    <label for="editTempatKegiatan" class="block text-xs font-semibold text-slate-300 mb-1">Tempat Kegiatan (untuk cetak daftar hadir)</label>
-                    <input type="text" id="editTempatKegiatan" class="w-full px-3 py-2.5 rounded-lg border border-slate-700 bg-slate-900 text-white text-sm" placeholder="Contoh: Ruang Serbaguna Pemerintah Kota Manado">
+                    <label for="editTempatKegiatan" class="block text-xs font-semibold text-slate-300 mb-1">Tempat Kegiatan <span class="text-rose-400">*</span></label>
+                    <input type="text" id="editTempatKegiatan" required maxlength="300" autocomplete="street-address" class="w-full px-3 py-2.5 rounded-lg border border-slate-700 bg-slate-900 text-white text-sm" placeholder="Contoh: Ruang Serbaguna Pemerintah Kota Manado">
+                    <p class="text-[10px] text-slate-500 mt-1">Lengkapi bagian ini jika tempat kegiatan sebelumnya belum diisi. Data lama tetap dipertahankan.</p>
                 </div>
                 <div class="rounded-xl border border-slate-700 bg-slate-900/70 p-3 space-y-3">
                     <div>
@@ -338,7 +340,7 @@
 
     <script>
         const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzide4QtkQXxVu7YNrppc9pD14ZucWkpIp1zQdzju-ILM0HjZV5J6y1rY5JKfCBibH4TA/exec";
-        const REQUIRED_API_VERSION = "2026-11-30-print-attendance-v4";
+        const REQUIRED_API_VERSION = "2026-11-30-place-required-v5";
         let backendApiVersion = "";
         let kegiatanCache = [];
         let editingKegiatan = null;
@@ -379,6 +381,7 @@
                                 <div class="min-w-0">
                                     <div class="font-bold text-slate-200 text-sm break-words">${escapeHtml(keg.nama || 'Kegiatan tanpa nama')}</div>
                                     <div class="text-slate-400 text-[11px] mt-1">Tanggal: ${formatTanggal(keg.tglMulai)} s/d ${formatTanggal(keg.tglSelesai)}</div>
+                                    <div class="text-[11px] mt-1 ${String(keg.tempatKegiatan || '').trim() ? 'text-slate-400' : 'text-amber-300 font-semibold'}">Tempat: ${String(keg.tempatKegiatan || '').trim() ? escapeHtml(keg.tempatKegiatan) : 'Belum diisi — lengkapi melalui Edit Tempat, Jadwal & Lokasi'}</div>
                                     <div class="text-slate-400 text-[11px] mt-1">Jenis: ${escapeHtml((keg.jenisAbsensi || ['Datang','Pulang']).map(t => t === 'Datang' ? 'Datang' : 'Pulang').join(' & '))}</div>
                                     <div class="text-slate-400 text-[11px] mt-1">Jadwal: ${formatSchedule(keg)}</div>
                                     <div class="text-slate-400 text-[11px] mt-1">Lokasi: ${keg.kunciLokasi ? `Terkunci · radius ${Number(keg.radius) || 100} m` : 'Tidak dikunci'}</div>
@@ -391,7 +394,7 @@
                                         : `<span class="px-2.5 py-1 bg-slate-700/70 text-slate-300 text-[10px] font-bold rounded-full border border-slate-600">NONAKTIF</span>
                                            <button type="button" onclick="setKegiatanStatus('${escapeAttr(keg.id)}','Aktif')" class="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-600 text-white text-[10px] font-semibold rounded-lg border border-emerald-600">Aktifkan</button>`
                                     }
-                                    <button type="button" onclick="openSettingsEditor('${escapeAttr(keg.id)}')" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-500 text-white text-[10px] font-semibold rounded-lg border border-amber-500">Edit Jadwal & Lokasi</button>
+                                    <button type="button" onclick="openSettingsEditor('${escapeAttr(keg.id)}')" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-500 text-white text-[10px] font-semibold rounded-lg border border-amber-500">Edit Tempat, Jadwal & Lokasi</button>
                                 </div>
                             </div>
                         </div>
@@ -408,6 +411,22 @@
             const btn = document.getElementById('btnSaveKegiatan');
             btn.disabled = true;
             btn.innerText = "Menyimpan Ke Cloud...";
+
+            const tempatKegiatan = document.getElementById('tempatKegiatan').value.trim();
+            if (!tempatKegiatan) {
+                alert('Tempat kegiatan wajib diisi sebelum kegiatan disimpan.');
+                document.getElementById('tempatKegiatan').focus();
+                btn.disabled = false;
+                btn.innerText = 'Simpan & Aktifkan Kegiatan';
+                return;
+            }
+            if (tempatKegiatan.length > 300) {
+                alert('Tempat kegiatan maksimal 300 karakter.');
+                document.getElementById('tempatKegiatan').focus();
+                btn.disabled = false;
+                btn.innerText = 'Simpan & Aktifkan Kegiatan';
+                return;
+            }
 
             const tglMulai = document.getElementById('tglMulai').value;
             const tglSelesai = document.getElementById('tglSelesai').value;
@@ -631,6 +650,17 @@
             const button = document.getElementById('btnSaveEditedSettings');
             const enabled = Array.isArray(editingKegiatan.jenisAbsensi) && editingKegiatan.jenisAbsensi.length
                 ? editingKegiatan.jenisAbsensi : ['Datang', 'Pulang'];
+            const tempatKegiatan = document.getElementById('editTempatKegiatan').value.trim();
+            if (!tempatKegiatan) {
+                alert('Tempat kegiatan wajib diisi. Lengkapi alamat/tempat sebelum menyimpan perubahan.');
+                document.getElementById('editTempatKegiatan').focus();
+                return;
+            }
+            if (tempatKegiatan.length > 300) {
+                alert('Tempat kegiatan maksimal 300 karakter.');
+                document.getElementById('editTempatKegiatan').focus();
+                return;
+            }
             const datangMulai = document.getElementById('editWaktuDatangMulai').value;
             const datangSelesai = document.getElementById('editWaktuDatangSelesai').value;
             const pulangMulai = document.getElementById('editWaktuPulangMulai').value;
@@ -674,7 +704,7 @@
             const payload = {
                 action: 'updateKegiatanSettings',
                 id: editingKegiatan.id,
-                tempatKegiatan: document.getElementById('editTempatKegiatan').value.trim(),
+                tempatKegiatan: tempatKegiatan,
                 waktuDatangMulai: enabled.includes('Datang') ? datangMulai : '',
                 waktuDatangSelesai: enabled.includes('Datang') ? datangSelesai : '',
                 waktuPulangMulai: enabled.includes('Pulang') ? pulangMulai : '',
@@ -1013,6 +1043,11 @@
             const activity = kegiatanCache.find(item => String(item.id) === String(activityId));
             if (!activity) {
                 alert('Data kegiatan tidak ditemukan. Silakan Refresh Data.');
+                return;
+            }
+            if (!String(activity.tempatKegiatan || '').trim()) {
+                alert('Tempat kegiatan belum diisi. Silakan lengkapi melalui Daftar Kegiatan Terdaftar > Edit Tempat, Jadwal & Lokasi sebelum mencetak.');
+                openSettingsEditor(activity.id);
                 return;
             }
 
