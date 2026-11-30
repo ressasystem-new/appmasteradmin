@@ -30,3 +30,8 @@ Contoh nilai awal pada formulir: Datang **17.00–19.00** dan Pulang **21.00–2
 Jam mengikuti zona waktu perangkat admin ketika kegiatan dibuat. Zona waktu tersebut disimpan bersama konfigurasi kegiatan dan dipakai oleh AppAbsensi serta backend.
 
 Ketika kunci lokasi aktif, latitude, longitude, dan radius harus valid. Pengaturan waktu serta lokasi baru berlaku pada kegiatan yang dibuat setelah backend dan kedua aplikasi diperbarui.
+
+
+## Perbaikan Edit Jadwal & Lokasi
+
+AppMaster paket ini memerlukan backend `Code.gs` dengan API version `2026-11-30-edit-settings-v2`. Jika muncul pesan backend lama atau `Aksi tidak dikenal`, perbarui Code.gs dan deploy ulang sebagai New version sesuai `PANDUAN-GITHUB-PAGES.md`. Jika URL deployment berubah, samakan `WEB_APP_URL` pada AppMaster dan AppAbsensi.

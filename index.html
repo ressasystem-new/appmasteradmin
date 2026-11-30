@@ -258,6 +258,8 @@
 
     <script>
         const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzide4QtkQXxVu7YNrppc9pD14ZucWkpIp1zQdzju-ILM0HjZV5J6y1rY5JKfCBibH4TA/exec";
+        const REQUIRED_API_VERSION = "2026-11-30-edit-settings-v2";
+        let backendApiVersion = "";
         let kegiatanCache = [];
         let editingKegiatan = null;
 
@@ -274,6 +276,7 @@
             try {
                 let res = await fetch(WEB_APP_URL + "?action=getMasterData&_=" + Date.now(), { cache: "no-store" });
                 let data = await res.json();
+                backendApiVersion = String(data.apiVersion || "");
                 kegiatanCache = Array.isArray(data.kegiatanList) ? data.kegiatanList : [];
                 
                 let container = document.getElementById('kegiatanListContainer');
@@ -448,6 +451,14 @@
 
 
         function openSettingsEditor(id) {
+            if (backendApiVersion !== REQUIRED_API_VERSION) {
+                alert(
+                    'Backend Google Apps Script belum diperbarui atau URL deployment masih menunjuk ke versi lama.\n\n' +
+                    'Silakan perbarui Code.gs dari paket terbaru, lalu buka Deploy > Manage deployments > Edit (ikon pensil) > pilih New version > Deploy.\n\n' +
+                    'Pastikan URL /exec yang dipakai AppMaster mengarah ke deployment tersebut.'
+                );
+                return;
+            }
             const keg = kegiatanCache.find(item => String(item.id) === String(id));
             if (!keg) {
                 alert('Data kegiatan tidak ditemukan. Silakan Refresh Data lalu coba kembali.');
@@ -595,7 +606,12 @@
                     body: JSON.stringify(payload)
                 });
                 const result = await response.json();
-                if (result.status !== 'success') throw new Error(result.message || 'Pengaturan gagal diperbarui.');
+                if (result.status !== 'success') {
+                    if (String(result.message || '').toLowerCase().includes('aksi tidak dikenal')) {
+                        throw new Error('Backend Google Apps Script yang menerima permintaan masih versi lama. Perbarui Code.gs terbaru dan deploy sebagai New version. Jika membuat deployment baru, ganti URL /exec pada AppMaster dan AppAbsensi.');
+                    }
+                    throw new Error(result.message || 'Pengaturan gagal diperbarui.');
+                }
                 alert(result.message || 'Pengaturan kegiatan berhasil diperbarui.');
                 closeSettingsEditor();
                 await loadCloudData();
