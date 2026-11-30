@@ -35,3 +35,6 @@ Ketika kunci lokasi aktif, latitude, longitude, dan radius harus valid. Pengatur
 ## Perbaikan Edit Jadwal & Lokasi
 
 AppMaster paket ini memerlukan backend `Code.gs` dengan API version `2026-11-30-edit-settings-v2`. Jika muncul pesan backend lama atau `Aksi tidak dikenal`, perbarui Code.gs dan deploy ulang sebagai New version sesuai `PANDUAN-GITHUB-PAGES.md`. Jika URL deployment berubah, samakan `WEB_APP_URL` pada AppMaster dan AppAbsensi.
+
+
+Versi backend yang diperlukan: `2026-11-30-schedule-read-v3`. Zona waktu kegiatan dipilih sebagai WIB/WITA/WIT.

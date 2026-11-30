@@ -120,7 +120,15 @@
                             <p class="text-[10px] text-slate-500">Contoh awal: 21.00–22.00</p>
                         </div>
                     </div>
-                    <p id="timeZoneNotice" class="text-[10px] text-slate-500">Jam mengikuti zona waktu perangkat admin.</p>
+                    <div>
+                        <label for="timeZoneKegiatan" class="block text-[11px] text-slate-400 mb-1">Zona Waktu Kegiatan</label>
+                        <select id="timeZoneKegiatan" class="w-full px-3 py-2 rounded-lg border border-slate-700 bg-slate-900 text-white text-sm">
+                            <option value="Asia/Jakarta">WIB — Indonesia Barat</option>
+                            <option value="Asia/Makassar" selected>WITA — Indonesia Tengah</option>
+                            <option value="Asia/Jayapura">WIT — Indonesia Timur</option>
+                        </select>
+                        <p id="timeZoneNotice" class="text-[10px] text-slate-500 mt-1">Jam absensi mengikuti zona waktu yang dipilih untuk kegiatan ini.</p>
+                    </div>
                 </div>
 
                 <!-- Pengaturan titik koordinat dan radius lokasi -->
@@ -220,7 +228,15 @@
                             <div><label for="editWaktuPulangSelesai" class="block text-[11px] text-slate-400 mb-1">Selesai</label><input type="time" id="editWaktuPulangSelesai" class="w-full min-w-0 px-2 py-2 rounded-lg border border-slate-700 bg-slate-900 text-white text-sm"></div>
                         </div>
                     </div>
-                    <p class="text-[10px] text-slate-500">Jam mulai dan selesai termasuk dalam rentang. Jadwal lintas tengah malam juga didukung.</p>
+                    <div>
+                        <label for="editTimeZone" class="block text-[11px] text-slate-400 mb-1">Zona Waktu Kegiatan</label>
+                        <select id="editTimeZone" class="w-full px-3 py-2 rounded-lg border border-slate-700 bg-slate-900 text-white text-sm">
+                            <option value="Asia/Jakarta">WIB — Indonesia Barat</option>
+                            <option value="Asia/Makassar">WITA — Indonesia Tengah</option>
+                            <option value="Asia/Jayapura">WIT — Indonesia Timur</option>
+                        </select>
+                        <p class="text-[10px] text-slate-500 mt-1">Jam mulai dan selesai termasuk dalam rentang. Jadwal lintas tengah malam juga didukung.</p>
+                    </div>
                 </div>
 
                 <div class="rounded-xl border border-slate-700 bg-slate-900/70 p-3 space-y-3">
@@ -258,7 +274,7 @@
 
     <script>
         const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzide4QtkQXxVu7YNrppc9pD14ZucWkpIp1zQdzju-ILM0HjZV5J6y1rY5JKfCBibH4TA/exec";
-        const REQUIRED_API_VERSION = "2026-11-30-edit-settings-v2";
+        const REQUIRED_API_VERSION = "2026-11-30-schedule-read-v3";
         let backendApiVersion = "";
         let kegiatanCache = [];
         let editingKegiatan = null;
@@ -391,7 +407,7 @@
                 btn.innerText = 'Simpan & Aktifkan Kegiatan';
                 return;
             }
-            const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Makassar';
+            const timeZone = document.getElementById('timeZoneKegiatan').value || 'Asia/Makassar';
 
             const payload = {
                 action: 'addKegiatan',
@@ -468,6 +484,9 @@
             const enabled = Array.isArray(keg.jenisAbsensi) && keg.jenisAbsensi.length
                 ? keg.jenisAbsensi : ['Datang', 'Pulang'];
             document.getElementById('editSettingsActivityName').textContent = keg.nama || 'Kegiatan tanpa nama';
+            const storedZone = String(keg.timeZone || 'Asia/Makassar');
+            document.getElementById('editTimeZone').value = ['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura'].includes(storedZone)
+                ? storedZone : 'Asia/Makassar';
             document.getElementById('editJenisAbsensiInfo').textContent = 'Jenis absensi kegiatan ini: ' + enabled.join(' & ') + '. Pengaturan jenis tidak diubah melalui menu ini.';
             document.getElementById('editDatangGroup').classList.toggle('hidden', !enabled.includes('Datang'));
             document.getElementById('editPulangGroup').classList.toggle('hidden', !enabled.includes('Pulang'));
@@ -594,7 +613,8 @@
                 kunciLokasi: kunciLokasi,
                 latitude: latitude,
                 longitude: longitude,
-                radius: radius
+                radius: radius,
+                timeZone: document.getElementById('editTimeZone').value || 'Asia/Makassar'
             };
 
             button.disabled = true;
@@ -747,8 +767,13 @@
         document.addEventListener('DOMContentLoaded', function() {
             toggleLocationSettings();
             updateAttendanceTimeSettings();
-            const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Makassar';
-            document.getElementById('timeZoneNotice').textContent = 'Jam mengikuti zona waktu perangkat admin saat kegiatan dibuat: ' + zone + '.';
+            const zoneSelect = document.getElementById('timeZoneKegiatan');
+            zoneSelect.value = 'Asia/Makassar';
+            const zoneNames = { 'Asia/Jakarta': 'WIB', 'Asia/Makassar': 'WITA', 'Asia/Jayapura': 'WIT' };
+            document.getElementById('timeZoneNotice').textContent = 'Jam absensi mengikuti zona waktu ' + zoneNames[zoneSelect.value] + ' (' + zoneSelect.value + ').';
+            zoneSelect.addEventListener('change', function() {
+                document.getElementById('timeZoneNotice').textContent = 'Jam absensi mengikuti zona waktu ' + zoneNames[zoneSelect.value] + ' (' + zoneSelect.value + ').';
+            });
             document.getElementById('absensiDatang').addEventListener('change', updateAttendanceTimeSettings);
             document.getElementById('absensiPulang').addEventListener('change', updateAttendanceTimeSettings);
             ['latitudePusat', 'longitudePusat'].forEach(id => {
