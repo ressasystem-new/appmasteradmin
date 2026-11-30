@@ -22,6 +22,8 @@ Saat membuat kegiatan, admin dapat mengatur:
 - Jam mulai dan selesai Datang secara terpisah.
 - Jam mulai dan selesai Pulang secara terpisah.
 - Kunci lokasi opsional, titik koordinat, serta radius dalam meter.
+- Pada **Daftar Kegiatan Terdaftar**, gunakan **Edit Jadwal & Lokasi** untuk mengubah rentang jam Datang/Pulang, koordinat titik, atau radius kegiatan yang sudah disimpan. Pengeditan memperbarui kegiatan dengan ID yang sama; tidak membuat folder/kegiatan baru dan tidak mengubah status, tanggal, tautan, maupun riwayat.
+- Perubahan pengaturan pada kegiatan aktif langsung berlaku pada backend. AppAbsensi memuat ulang pengaturan paling lambat sekitar 20 detik dan selalu memeriksa konfigurasi terbaru sebelum peserta mengirim absensi.
 
 Contoh nilai awal pada formulir: Datang **17.00–19.00** dan Pulang **21.00–22.00**. Nilai ini dapat diubah sesuai kebutuhan. Batas awal dan akhir termasuk dalam rentang waktu yang diterima. Rentang yang melewati tengah malam juga didukung. Jadwal Datang dan Pulang tidak boleh bertumpuk karena AppAbsensi menentukan jenis secara otomatis dari waktu.
 
