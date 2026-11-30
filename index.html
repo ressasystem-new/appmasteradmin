@@ -68,6 +68,91 @@
                     <input type="text" id="instansiKegiatan" class="w-full px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-900 text-white text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="SDN 1 Manado, SDN 2 Manado">
                 </div>
 
+                <!-- Pilihan jenis absensi untuk kegiatan ini -->
+                <div class="rounded-xl border border-slate-700 bg-slate-900/70 p-3 space-y-2">
+                    <div class="text-xs font-semibold uppercase text-slate-300">Pilihan Jenis Absensi</div>
+                    <p class="text-[11px] text-slate-400">Tentukan jenis absensi yang akan tersedia pada AppAbsensi.</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="flex items-center gap-2 rounded-lg border border-slate-700 p-3 text-sm text-slate-200">
+                            <input type="checkbox" id="absensiDatang" checked class="h-4 w-4 accent-blue-500">
+                            <span>Absensi Datang</span>
+                        </label>
+                        <label class="flex items-center gap-2 rounded-lg border border-slate-700 p-3 text-sm text-slate-200">
+                            <input type="checkbox" id="absensiPulang" checked class="h-4 w-4 accent-blue-500">
+                            <span>Absensi Pulang</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Jadwal waktu absensi per kegiatan -->
+                <div class="rounded-xl border border-slate-700 bg-slate-900/70 p-3 space-y-3">
+                    <div>
+                        <div class="text-xs font-semibold uppercase text-slate-300">Jadwal Waktu Absensi</div>
+                        <p class="text-[11px] text-slate-400 mt-1">Atur rentang waktu kapan peserta boleh mengirim Absensi Datang dan Absensi Pulang. Jam awal dan akhir termasuk dalam rentang yang diizinkan.</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="rounded-lg border border-slate-700 p-3 space-y-2">
+                            <div class="text-sm font-semibold text-slate-200">Absensi Datang</div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label for="waktuDatangMulai" class="block text-[11px] text-slate-400 mb-1">Mulai</label>
+                                    <input type="time" id="waktuDatangMulai" value="17:00" required class="w-full min-w-0 px-2 py-2 rounded-lg border border-slate-700 bg-slate-900 text-white text-sm">
+                                </div>
+                                <div>
+                                    <label for="waktuDatangSelesai" class="block text-[11px] text-slate-400 mb-1">Selesai</label>
+                                    <input type="time" id="waktuDatangSelesai" value="19:00" required class="w-full min-w-0 px-2 py-2 rounded-lg border border-slate-700 bg-slate-900 text-white text-sm">
+                                </div>
+                            </div>
+                            <p class="text-[10px] text-slate-500">Contoh awal: 17.00–19.00</p>
+                        </div>
+                        <div class="rounded-lg border border-slate-700 p-3 space-y-2">
+                            <div class="text-sm font-semibold text-slate-200">Absensi Pulang</div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label for="waktuPulangMulai" class="block text-[11px] text-slate-400 mb-1">Mulai</label>
+                                    <input type="time" id="waktuPulangMulai" value="21:00" required class="w-full min-w-0 px-2 py-2 rounded-lg border border-slate-700 bg-slate-900 text-white text-sm">
+                                </div>
+                                <div>
+                                    <label for="waktuPulangSelesai" class="block text-[11px] text-slate-400 mb-1">Selesai</label>
+                                    <input type="time" id="waktuPulangSelesai" value="22:00" required class="w-full min-w-0 px-2 py-2 rounded-lg border border-slate-700 bg-slate-900 text-white text-sm">
+                                </div>
+                            </div>
+                            <p class="text-[10px] text-slate-500">Contoh awal: 21.00–22.00</p>
+                        </div>
+                    </div>
+                    <p id="timeZoneNotice" class="text-[10px] text-slate-500">Jam mengikuti zona waktu perangkat admin.</p>
+                </div>
+
+                <!-- Pengaturan titik koordinat dan radius lokasi -->
+                <div class="rounded-xl border border-slate-700 bg-slate-900/70 p-3 space-y-3">
+                    <label class="flex items-center gap-2 text-sm font-semibold text-slate-200">
+                        <input type="checkbox" id="kunciLokasi" onchange="toggleLocationSettings()" class="h-4 w-4 accent-blue-500">
+                        <span>Kunci Lokasi Absensi</span>
+                    </label>
+                    <p class="text-[11px] text-slate-400">Jika diaktifkan, absensi hanya dapat dikirim ketika perangkat berada di dalam radius dari titik koordinat yang ditentukan.</p>
+                    <div id="locationSettings" class="hidden space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="latitudePusat" class="block text-xs font-semibold text-slate-400 mb-1">Latitude / Lintang</label>
+                                <input type="number" id="latitudePusat" step="any" min="-90" max="90" class="w-full px-3 py-2.5 rounded-lg border border-slate-700 bg-slate-900 text-white text-sm" placeholder="Contoh: 1.474800">
+                            </div>
+                            <div>
+                                <label for="longitudePusat" class="block text-xs font-semibold text-slate-400 mb-1">Longitude / Bujur</label>
+                                <input type="number" id="longitudePusat" step="any" min="-180" max="180" class="w-full px-3 py-2.5 rounded-lg border border-slate-700 bg-slate-900 text-white text-sm" placeholder="Contoh: 124.842100">
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="getMasterCurrentLocation()" class="px-3 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold">Gunakan Lokasi Perangkat</button>
+                            <a id="mapsPreview" href="https://maps.google.com" target="_blank" rel="noopener noreferrer" class="hidden text-xs text-blue-400 underline">Lihat titik di Google Maps</a>
+                        </div>
+                        <div>
+                            <label for="radiusLokasi" class="block text-xs font-semibold text-slate-400 mb-1">Radius yang Diizinkan (meter)</label>
+                            <input type="number" id="radiusLokasi" min="1" max="50000" step="1" value="100" class="w-full px-3 py-2.5 rounded-lg border border-slate-700 bg-slate-900 text-white text-sm" required>
+                            <p class="text-[11px] text-slate-500 mt-1">Contoh 100 berarti peserta harus berada maksimal 100 meter dari titik lokasi.</p>
+                        </div>
+                    </div>
+                </div>
+
                 <button type="submit" id="btnSaveKegiatan" class="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-xl text-sm transition shadow-lg shadow-blue-500/20 active:scale-[0.99]">
                     Simpan & Aktifkan Kegiatan
                 </button>
@@ -96,6 +181,7 @@
                 <h3 class="text-xs font-semibold uppercase text-slate-400">Daftar Kegiatan Terdaftar</h3>
                 <button onclick="loadCloudData()" class="text-xs text-blue-400 hover:underline">Refresh Data</button>
             </div>
+            <p class="text-[11px] text-slate-500">Gunakan tombol Aktifkan atau Nonaktifkan. Kegiatan nonaktif tetap tersimpan, tetapi tidak dapat menerima absensi baru.</p>
             <div id="kegiatanListContainer" class="space-y-2 text-xs">
                 <p class="text-slate-500">Memuat data dari Google Drive...</p>
             </div>
@@ -104,7 +190,7 @@
     </div>
 
     <footer class="text-center text-xs text-slate-500 py-2">
-        Master Admin Absensi Netlify &copy; 2026
+        Master Admin Absensi GitHub Pages &copy; 2026
     </footer>
 
     <script>
@@ -143,12 +229,17 @@
                                 <div class="min-w-0">
                                     <div class="font-bold text-slate-200 text-sm break-words">${escapeHtml(keg.nama || 'Kegiatan tanpa nama')}</div>
                                     <div class="text-slate-400 text-[11px] mt-1">Tanggal: ${formatTanggal(keg.tglMulai)} s/d ${formatTanggal(keg.tglSelesai)}</div>
+                                    <div class="text-slate-400 text-[11px] mt-1">Jenis: ${escapeHtml((keg.jenisAbsensi || ['Datang','Pulang']).map(t => t === 'Datang' ? 'Datang' : 'Pulang').join(' & '))}</div>
+                                    <div class="text-slate-400 text-[11px] mt-1">Jadwal: ${formatSchedule(keg)}</div>
+                                    <div class="text-slate-400 text-[11px] mt-1">Lokasi: ${keg.kunciLokasi ? `Terkunci · radius ${Number(keg.radius) || 100} m` : 'Tidak dikunci'}</div>
                                     <div class="mt-2">${folderButton}</div>
                                 </div>
-                                <div class="shrink-0">
-                                    ${isAktif 
-                                        ? '<span class="px-2.5 py-1 bg-emerald-500/20 text-emerald-400 text-[10px] font-bold rounded-full border border-emerald-500/30">AKTIF</span>' 
-                                        : `<button onclick="setAktif('${escapeAttr(keg.id)}')" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-semibold rounded-full border border-slate-700">Aktifkan</button>`
+                                <div class="shrink-0 flex flex-col items-end gap-2">
+                                    ${isAktif
+                                        ? `<span class="px-2.5 py-1 bg-emerald-500/20 text-emerald-400 text-[10px] font-bold rounded-full border border-emerald-500/30">AKTIF</span>
+                                           <button type="button" onclick="setKegiatanStatus('${escapeAttr(keg.id)}','Non-Aktif')" class="px-2.5 py-1 bg-rose-900/40 hover:bg-rose-800/60 text-rose-300 text-[10px] font-semibold rounded-lg border border-rose-700/60">Nonaktifkan</button>`
+                                        : `<span class="px-2.5 py-1 bg-slate-700/70 text-slate-300 text-[10px] font-bold rounded-full border border-slate-600">NONAKTIF</span>
+                                           <button type="button" onclick="setKegiatanStatus('${escapeAttr(keg.id)}','Aktif')" class="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-600 text-white text-[10px] font-semibold rounded-lg border border-emerald-600">Aktifkan</button>`
                                     }
                                 </div>
                             </div>
@@ -178,14 +269,77 @@
             }
 
             const instansiArr = document.getElementById('instansiKegiatan').value.split(',').map(i => i.trim()).filter(Boolean);
+            const jenisAbsensi = [];
+            if (document.getElementById('absensiDatang').checked) jenisAbsensi.push('Datang');
+            if (document.getElementById('absensiPulang').checked) jenisAbsensi.push('Pulang');
+            if (!jenisAbsensi.length) {
+                alert('Pilih minimal satu jenis absensi: Datang atau Pulang.');
+                btn.disabled = false;
+                btn.innerText = 'Simpan & Aktifkan Kegiatan';
+                return;
+            }
+
+            const kunciLokasi = document.getElementById('kunciLokasi').checked;
+            let latitude = null;
+            let longitude = null;
+            let radius = null;
+            if (kunciLokasi) {
+                latitude = Number(document.getElementById('latitudePusat').value);
+                longitude = Number(document.getElementById('longitudePusat').value);
+                radius = Number(document.getElementById('radiusLokasi').value);
+                if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+                    !Number.isFinite(longitude) || longitude < -180 || longitude > 180 ||
+                    !Number.isFinite(radius) || radius < 1 || radius > 50000) {
+                    alert('Isi koordinat latitude, longitude, dan radius yang valid.');
+                    btn.disabled = false;
+                    btn.innerText = 'Simpan & Aktifkan Kegiatan';
+                    return;
+                }
+            }
+
+            const waktuDatangMulai = document.getElementById('waktuDatangMulai').value;
+            const waktuDatangSelesai = document.getElementById('waktuDatangSelesai').value;
+            const waktuPulangMulai = document.getElementById('waktuPulangMulai').value;
+            const waktuPulangSelesai = document.getElementById('waktuPulangSelesai').value;
+            const validJam = value => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+            if (jenisAbsensi.includes('Datang') && (!validJam(waktuDatangMulai) || !validJam(waktuDatangSelesai) || waktuDatangMulai === waktuDatangSelesai)) {
+                alert('Atur jam mulai dan selesai Absensi Datang dengan benar.');
+                btn.disabled = false;
+                btn.innerText = 'Simpan & Aktifkan Kegiatan';
+                return;
+            }
+            if (jenisAbsensi.includes('Pulang') && (!validJam(waktuPulangMulai) || !validJam(waktuPulangSelesai) || waktuPulangMulai === waktuPulangSelesai)) {
+                alert('Atur jam mulai dan selesai Absensi Pulang dengan benar.');
+                btn.disabled = false;
+                btn.innerText = 'Simpan & Aktifkan Kegiatan';
+                return;
+            }
+            if (jenisAbsensi.includes('Datang') && jenisAbsensi.includes('Pulang') &&
+                timeWindowsOverlap(waktuDatangMulai, waktuDatangSelesai, waktuPulangMulai, waktuPulangSelesai)) {
+                alert('Jadwal Absensi Datang dan Pulang tidak boleh saling bertumpuk. Atur jam yang berbeda agar jenis absensi dapat ditentukan otomatis.');
+                btn.disabled = false;
+                btn.innerText = 'Simpan & Aktifkan Kegiatan';
+                return;
+            }
+            const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Makassar';
 
             const payload = {
-                action: "addKegiatan",
+                action: 'addKegiatan',
                 namaKegiatan: document.getElementById('namaKegiatan').value,
                 tglMulai: tglMulai,
                 tglSelesai: tglSelesai,
                 instansi: instansiArr,
-                status: "Aktif"
+                jenisAbsensi: jenisAbsensi,
+                kunciLokasi: kunciLokasi,
+                latitude: latitude,
+                longitude: longitude,
+                radius: radius,
+                waktuDatangMulai: jenisAbsensi.includes('Datang') ? waktuDatangMulai : '',
+                waktuDatangSelesai: jenisAbsensi.includes('Datang') ? waktuDatangSelesai : '',
+                waktuPulangMulai: jenisAbsensi.includes('Pulang') ? waktuPulangMulai : '',
+                waktuPulangSelesai: jenisAbsensi.includes('Pulang') ? waktuPulangSelesai : '',
+                timeZone: timeZone,
+                status: 'Aktif'
             };
 
             try {
@@ -204,6 +358,18 @@
                 document.getElementById('instansiKegiatan').value = "";
                 document.getElementById('tglMulai').value = "";
                 document.getElementById('tglSelesai').value = "";
+                document.getElementById('absensiDatang').checked = true;
+                document.getElementById('absensiPulang').checked = true;
+                document.getElementById('waktuDatangMulai').value = '17:00';
+                document.getElementById('waktuDatangSelesai').value = '19:00';
+                document.getElementById('waktuPulangMulai').value = '21:00';
+                document.getElementById('waktuPulangSelesai').value = '22:00';
+                updateAttendanceTimeSettings();
+                document.getElementById('kunciLokasi').checked = false;
+                document.getElementById('latitudePusat').value = '';
+                document.getElementById('longitudePusat').value = '';
+                document.getElementById('radiusLokasi').value = '100';
+                toggleLocationSettings();
                 await loadCloudData();
             } catch(err) {
                 alert("Gagal menyimpan kegiatan ke cloud.");
@@ -213,20 +379,138 @@
             }
         }
 
-        async function setAktif(id) {
+        async function setKegiatanStatus(id, status) {
+            const akanAktif = status === "Aktif";
+            const konfirmasi = akanAktif
+                ? "Aktifkan kegiatan ini? Kegiatan lain yang sedang aktif akan otomatis menjadi nonaktif."
+                : "Nonaktifkan kegiatan ini? Peserta tidak dapat mengirim absensi baru untuk kegiatan ini. Data dan riwayat absensi tetap tersimpan.";
+
+            if (!window.confirm(konfirmasi)) return;
+
             try {
-                let res = await fetch(WEB_APP_URL, {
+                const response = await fetch(WEB_APP_URL, {
                     method: "POST",
                     headers: { "Content-Type": "text/plain" },
-                    body: JSON.stringify({ action: "setKegiatanAktif", id: id })
+                    body: JSON.stringify({
+                        action: "setKegiatanStatus",
+                        id: id,
+                        status: status
+                    })
                 });
-                let result = await res.json();
-                alert(result.message || "Status kegiatan diubah!");
-                loadCloudData();
-            } catch(e) {
-                alert("Gagal mengubah status kegiatan.");
+                const result = await response.json();
+                if (result.status !== "success") {
+                    throw new Error(result.message || "Status kegiatan gagal diubah.");
+                }
+                alert(result.message || "Status kegiatan berhasil diubah.");
+                await loadCloudData();
+            } catch (error) {
+                alert(error.message || "Gagal mengubah status kegiatan.");
             }
         }
+
+        function timeWindowsOverlap(startA, endA, startB, endB) {
+            const toMinutes = value => {
+                const parts = String(value).split(':').map(Number);
+                return parts[0] * 60 + parts[1];
+            };
+            const splitRange = (startValue, endValue) => {
+                const start = toMinutes(startValue);
+                const end = toMinutes(endValue);
+                return start < end ? [[start, end]] : [[start, 1439], [0, end]];
+            };
+            const rangesA = splitRange(startA, endA);
+            const rangesB = splitRange(startB, endB);
+            return rangesA.some(a => rangesB.some(b => a[0] <= b[1] && b[0] <= a[1]));
+        }
+
+        function updateAttendanceTimeSettings() {
+            const datangOn = document.getElementById('absensiDatang').checked;
+            const pulangOn = document.getElementById('absensiPulang').checked;
+            ['waktuDatangMulai', 'waktuDatangSelesai'].forEach(id => {
+                const input = document.getElementById(id);
+                input.disabled = !datangOn;
+                input.required = datangOn;
+                input.classList.toggle('opacity-50', !datangOn);
+            });
+            ['waktuPulangMulai', 'waktuPulangSelesai'].forEach(id => {
+                const input = document.getElementById(id);
+                input.disabled = !pulangOn;
+                input.required = pulangOn;
+                input.classList.toggle('opacity-50', !pulangOn);
+            });
+        }
+
+        function formatSchedule(kegiatan) {
+            const enabled = kegiatan.jenisAbsensi || ['Datang', 'Pulang'];
+            const parts = [];
+            if (enabled.includes('Datang')) {
+                parts.push('Datang ' + (kegiatan.waktuDatangMulai && kegiatan.waktuDatangSelesai
+                    ? kegiatan.waktuDatangMulai + '–' + kegiatan.waktuDatangSelesai : 'tanpa batas waktu'));
+            }
+            if (enabled.includes('Pulang')) {
+                parts.push('Pulang ' + (kegiatan.waktuPulangMulai && kegiatan.waktuPulangSelesai
+                    ? kegiatan.waktuPulangMulai + '–' + kegiatan.waktuPulangSelesai : 'tanpa batas waktu'));
+            }
+            return escapeHtml(parts.join(' · '));
+        }
+
+        function toggleLocationSettings() {
+            const enabled = document.getElementById('kunciLokasi').checked;
+            const panel = document.getElementById('locationSettings');
+            panel.classList.toggle('hidden', !enabled);
+            document.getElementById('latitudePusat').required = enabled;
+            document.getElementById('longitudePusat').required = enabled;
+            document.getElementById('radiusLokasi').required = enabled;
+            updateMapsPreview();
+        }
+
+        function updateMapsPreview() {
+            const lat = Number(document.getElementById('latitudePusat').value);
+            const lon = Number(document.getElementById('longitudePusat').value);
+            const link = document.getElementById('mapsPreview');
+            if (document.getElementById('latitudePusat').value !== '' &&
+                document.getElementById('longitudePusat').value !== '' &&
+                Number.isFinite(lat) && Number.isFinite(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) {
+                link.href = `https://www.google.com/maps?q=${lat},${lon}`;
+                link.classList.remove('hidden');
+            } else {
+                link.classList.add('hidden');
+            }
+        }
+
+        function getMasterCurrentLocation() {
+            if (!navigator.geolocation) {
+                alert('Browser ini tidak mendukung deteksi lokasi.');
+                return;
+            }
+            const button = document.querySelector('button[onclick="getMasterCurrentLocation()"]');
+            const original = button.textContent;
+            button.disabled = true;
+            button.textContent = 'Mendeteksi...';
+            navigator.geolocation.getCurrentPosition(position => {
+                document.getElementById('latitudePusat').value = position.coords.latitude.toFixed(7);
+                document.getElementById('longitudePusat').value = position.coords.longitude.toFixed(7);
+                updateMapsPreview();
+                button.disabled = false;
+                button.textContent = original;
+            }, error => {
+                alert('Lokasi tidak berhasil dideteksi. Izinkan akses lokasi atau masukkan koordinat dari Google Maps.');
+                button.disabled = false;
+                button.textContent = original;
+            }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            toggleLocationSettings();
+            updateAttendanceTimeSettings();
+            const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Makassar';
+            document.getElementById('timeZoneNotice').textContent = 'Jam mengikuti zona waktu perangkat admin saat kegiatan dibuat: ' + zone + '.';
+            document.getElementById('absensiDatang').addEventListener('change', updateAttendanceTimeSettings);
+            document.getElementById('absensiPulang').addEventListener('change', updateAttendanceTimeSettings);
+            ['latitudePusat', 'longitudePusat'].forEach(id => {
+                document.getElementById(id).addEventListener('input', updateMapsPreview);
+            });
+        });
 
         function uploadExcelInstansi() {
             const fileInput = document.getElementById('excelFile');
